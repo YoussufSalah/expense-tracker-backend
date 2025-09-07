@@ -47,4 +47,4 @@ const n = Number(process.argv[2]);
 const seedData = generateSeedData(n);
 console.log(seedData);
 
-await supabase.from("expenses").insert(seedData).select();
+await supabase.from("expenses").insert(seedData);
