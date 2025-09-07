@@ -4,84 +4,85 @@ import CreateError from "./createError.js";
 const createCrudHandlers = (table, user = {}) => ({
     async getAll(options = {}) {
         let query = supabase.from(table).select("*");
+
+        // Enforce per-user isolation
         if (user && user.id) query = query.eq("user_id", user.id);
 
         const { page, pageSize, limit, offset, orderBy, filter } = options;
 
+        // Pagination
         if (page && pageSize) {
-            const calculatedOffset = (page - 1) * pageSize;
-            query = query.range(
-                calculatedOffset,
-                calculatedOffset + pageSize - 1
-            );
-        } else if (limit) {
-            query = query.limit(limit);
-            if (offset) {
-                query = query.range(offset, offset + limit - 1);
+            const start = Math.max(0, (page - 1) * pageSize);
+            const end = start + pageSize - 1;
+            query = query.range(start, end);
+        } else if (typeof limit === "number") {
+            const safeLimit = Math.max(1, limit);
+            if (typeof offset === "number") {
+                const start = Math.max(0, offset);
+                const end = start + safeLimit - 1;
+                query = query.range(start, end);
+            } else {
+                query = query.limit(safeLimit);
             }
-        } else if (offset) {
-            query = query.range(offset, Infinity);
+        } else if (typeof offset === "number") {
+            const start = Math.max(0, offset);
+            query = query.range(start, start + 999); // MVP-safe window
         }
 
+        // Ordering
         if (orderBy) {
             if (Array.isArray(orderBy)) {
                 orderBy.forEach((order) => {
                     query = query.order(order.column, {
-                        ascending: order.ascending || true,
+                        ascending: order.ascending ?? true,
                     });
                 });
             } else {
                 query = query.order(orderBy.column, {
-                    ascending: orderBy.ascending || true,
+                    ascending: orderBy.ascending ?? true,
                 });
             }
         }
 
+        // Filters
         if (filter) {
-            function filterQuery(filter) {
-                if (filter.op && filter.column && filter.value) {
-                    switch (filter.op) {
-                        case "eq":
-                            query = query.eq(filter.column, filter.value);
-                            break;
-                        case "neq":
-                            query = query.neq(filter.column, filter.value);
-                            break;
-                        case "gt":
-                            query = query.gt(filter.column, filter.value);
-                            break;
-                        case "gte":
-                            query = query.gte(filter.column, filter.value);
-                            break;
-                        case "lt":
-                            query = query.lt(filter.column, filter.value);
-                            break;
-                        case "lte":
-                            query = query.lte(filter.column, filter.value);
-                            break;
-                        case "is":
-                            query = query.is(filter.column, filter.value);
-                            break;
-                        case "in":
-                            query = query.in(filter.column, filter.value);
-                            break;
-                        default:
-                            throw new CreateError(
-                                "Invalid supabase operator.",
-                                403
-                            );
-                    }
-                } else {
+            const apply = (f) => {
+                if (!(f.op && f.column && "value" in f)) {
                     throw new CreateError("Invalid filter object", 400);
                 }
-            }
-            if (Array.isArray(filter)) {
-                filter.forEach((f) => {
-                    filterQuery(f);
-                });
-            } else {
-                filterQuery(filter);
-            }
+                switch (f.op) {
+                    case "eq":
+                        query = query.eq(f.column, f.value);
+                        break;
+                    case "neq":
+                        query = query.neq(f.column, f.value);
+                        break;
+                    case "gt":
+                        query = query.gt(f.column, f.value);
+                        break;
+                    case "gte":
+                        query = query.gte(f.column, f.value);
+                        break;
+                    case "lt":
+                        query = query.lt(f.column, f.value);
+                        break;
+                    case "lte":
+                        query = query.lte(f.column, f.value);
+                        break;
+                    case "is":
+                        query = query.is(f.column, f.value);
+                        break;
+                    case "in":
+                        query = query.in(f.column, f.value);
+                        break;
+                    default:
+                        throw new CreateError(
+                            "Invalid supabase operator.",
+                            403
+                        );
+                }
+            };
+            Array.isArray(filter) ? filter.forEach(apply) : apply(filter);
         }
 
         const { data, error } = await query;
