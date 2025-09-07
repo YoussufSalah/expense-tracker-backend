@@ -1,9 +1,6 @@
 import CreateError from "../utils/createError.js";
 import supabase from "../config/supabase.js";
-import createCrudHandlers from "../utils/crudFactory.js";
 import asyncWrapper from "../utils/asyncWrapper.js";
-
-const usersCrud = createCrudHandlers("users");
 
 const protect = asyncWrapper(async (req, res, next) => {
     const authHeader = req.headers.authorization;
@@ -19,10 +16,21 @@ const protect = asyncWrapper(async (req, res, next) => {
     if (error || !user)
         return next(new CreateError("Invalid or expired token", 401));
 
-    const fullUser = await usersCrud.getOne(user.id);
+    console.log(user);
+
+    const { data: fullUser, error: fetchError } = await supabase
+        .from("users")
+        .select("*")
+        .eq("id", user.id)
+        .single();
+
+    if (fetchError)
+        return next(
+            new CreateError(`Can not find user with id ${user.id}`, 404, "fail")
+        );
+
     if (!fullUser)
         return next(new CreateError("User not found in local DB", 404));
-
     req.user = fullUser;
     next();
 });

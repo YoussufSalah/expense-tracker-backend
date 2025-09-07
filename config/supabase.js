@@ -1,14 +1,14 @@
 import * as dotenv from "dotenv";
-dotenv.config();
+dotenv.config({ quiet: true });
 
 import { createClient } from "@supabase/supabase-js";
 
 let supabase;
 
-const SUPABASE_KEY =
-    process.env.STATUS === "dev"
-        ? process.env.SUPABASE_SERVICE_ROLE_KEY
-        : process.env.SUPABASE_ANON_ROLE_KEY;
+const SUPABASE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY; // TEMPORARY
+// process.env.STATUS === "dev"
+//     ? process.env.SUPABASE_SERVICE_ROLE_KEY
+//     : process.env.SUPABASE_ANON_ROLE_KEY;
 
 try {
     const supabaseUrl = process.env.SUPABASE_URL;

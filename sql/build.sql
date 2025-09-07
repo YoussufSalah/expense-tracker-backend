@@ -13,7 +13,7 @@ create table public.expenses (
     amount double precision not null,
     category text not null default 'other'::text,
     note text null,
-    created_at timestamp with time zone not null default now(),
+    spent_at date not null,
     constraint expenses_pkey primary key (id),
     constraint expenses_user_id_fkey foreign KEY (user_id) references users (id) on update CASCADE on delete CASCADE
 ) TABLESPACE pg_default;

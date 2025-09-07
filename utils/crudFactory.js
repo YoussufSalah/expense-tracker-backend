@@ -6,7 +6,9 @@ const createCrudHandlers = (table, user = {}) => ({
         let query = supabase.from(table).select("*");
 
         // Enforce per-user isolation
-        if (user && user.id) query = query.eq("user_id", user.id);
+        if (user && user.id) {
+            query = query.eq("user_id", user.id);
+        }
 
         const { page, pageSize, limit, offset, orderBy, filter } = options;
 
@@ -104,7 +106,8 @@ const createCrudHandlers = (table, user = {}) => ({
         const { data, error } = await supabase
             .from(table)
             .insert(payload)
-            .select();
+            .select()
+            .single();
         if (error) throw error;
         return data;
     },
@@ -114,9 +117,10 @@ const createCrudHandlers = (table, user = {}) => ({
             .from(table)
             .update(payload)
             .eq("id", id)
-            .select();
+            .select()
+            .maybeSingle();
         if (error) throw error;
-        return data[0];
+        return data;
     },
 
     async delete(id) {
