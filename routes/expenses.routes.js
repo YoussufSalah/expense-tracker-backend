@@ -10,6 +10,6 @@ router
     .route("/")
     .post(expensesController.addExpense)
     .get(expensesController.listExpenses);
-router.get("/aggregate", expensesController.summarizeExpensesByMonth);
+router.get("/aggregate", expensesController.summarizeExpenses);
 
 export default router;
