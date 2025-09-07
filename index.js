@@ -9,7 +9,7 @@ const app = express();
 
 app.use(cors({ origin: process.env.FRONTEND_URL }));
 
-app.use(routes);
+app.use("/api/", routes);
 
 app.use((err, _, res, __) => {
     const statusCode = err.statusCode || 500;
